@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học Redis từng bước</title>
+<style>
+:root{
+  --bg:#0f1419; --panel:#161c24; --panel2:#1d2530; --line:#2a3544; --text:#e6edf3; --muted:#8b98a9;
+  --accent:#ff5a4d; --accent2:#4ea1ff; --ok:#3fb950; --bad:#f85149; --warn:#d29922; --code:#0b0f14;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--accent2)}
+header{position:sticky;top:0;z-index:20;background:#0f1419ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:16px;padding:10px 20px}
+header h1{font-size:18px;margin:0}
+header h1 span{color:var(--accent)}
+.bar{flex:1;max-width:320px;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#ff9a4d);transition:width .3s}
+#progtxt{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 54px)}
+nav{border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto;background:var(--panel)}
+nav button{all:unset;display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:14.5px;line-height:1.35}
+nav button:hover{background:var(--panel2);color:var(--text)}
+nav button.active{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+nav .n{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px}
+nav button.done .n{background:var(--ok);border-color:var(--ok);color:#06210e}
+main{padding:28px clamp(16px,4vw,48px) 330px;max-width:980px}
+.lesson{display:none}.lesson.show{display:block}
+h2{font-size:28px;margin:0 0 4px}
+h3{margin:30px 0 8px;font-size:19px}
+.sub{color:var(--muted);margin:0 0 20px}
+p{margin:10px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+.card.tip{border-left:4px solid var(--accent2)}
+.card.warn{border-left:4px solid var(--warn)}
+.card.key{border-left:4px solid var(--ok)}
+.card b.t{display:block;margin-bottom:4px}
+code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:.92em}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;overflow:auto;position:relative;font-size:14px;line-height:1.55}
+pre.code .c{color:#6e7f94}
+.run{position:absolute;top:8px;right:8px;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+.run:hover{filter:brightness(1.1)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+td.good{color:var(--ok)} td.bad{color:var(--bad)}
+.stepper table tr.hid{display:none}
+.stepper table tr.cur td{background:#ff5a4d18}
+.stepper .btns{display:flex;gap:8px;margin:8px 0}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:var(--accent2);border-color:var(--accent2);color:#04121f;font-weight:600}
+.note{font-size:13.5px;color:var(--muted)}
+.counter{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;margin:14px 0}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:110px;text-align:center}
+.box.big{border-color:var(--accent);min-width:150px}
+.box small{display:block;color:var(--muted);font-size:12px}
+.box strong{font-size:22px}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.flow .b{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+.flow .b.red{border-color:var(--accent);background:#ff5a4d14}
+.flow .arrow{color:var(--muted)}
+.slider{width:100%;accent-color:var(--accent)}
+.members{display:grid;gap:8px;margin:12px 0}
+.mem{display:grid;grid-template-columns:70px 1fr 140px;gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:22px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.85}
+.track i.off{background:var(--bad)}
+.track u{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.9}
+.quiz{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:28px 0 10px}
+.quiz h4{margin:0 0 8px}
+.quiz .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:15px}
+.quiz .opt:hover{border-color:var(--accent2)}
+.quiz .opt.right{border-color:var(--ok);background:#3fb95022}
+.quiz .opt.wrong{border-color:var(--bad);background:#f8514922}
+.quiz .why{display:none;margin-top:8px;color:var(--muted);font-size:14.5px}
+.quiz.answered .why{display:block}
+.pager{display:flex;justify-content:space-between;margin-top:26px}
+#term{position:fixed;left:270px;right:0;bottom:0;z-index:30;background:var(--code);border-top:2px solid var(--accent);height:300px;display:flex;flex-direction:column;transition:height .2s}
+#term.min{height:42px}
+#termbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);font-size:13.5px;border-bottom:1px solid var(--line)}
+#termbar b{color:var(--accent)}
+#termbar .sp{flex:1}
+#clock{color:var(--warn)}
+#out{flex:1;overflow:auto;padding:10px 14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+#out .cmd{color:var(--accent2)}
+#out .err{color:var(--bad)}
+#out .info{color:var(--muted)}
+#inrow{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+#inrow span{color:var(--accent);font-family:ui-monospace,monospace}
+#inp{flex:1;background:transparent;border:0;outline:0;color:var(--text);font:14px ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:820px){
+  .layout{grid-template-columns:1fr}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow:auto;gap:4px}
+  nav button{min-width:150px}
+  #term{left:0}
+  .mem{grid-template-columns:50px 1fr}
+  .mem span:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Học <span>Redis</span> từng bước</h1>
+  <div class="bar"><i id="barfill"></i></div>
+  <span id="progtxt">0/8 bài</span>
+</header>
+
+<div class="layout">
+<nav id="nav"></nav>
+<main id="main">
+
+<!-- ===================== BÀI 1 ===================== -->
+<section class="lesson" data-title="Redis xử lý lệnh thế nào">
+  <h2>Bài 1. Redis xử lý lệnh thế nào</h2>
+  <p class="sub">Nền cho mọi bài sau. Đọc khoảng 3 phút.</p>
+
+  <div class="card tip"><b class="t">Hình dung</b>
+  Redis là một <b>quầy thu ngân chỉ có một nhân viên</b>. Mỗi client (API instance) là một khách xếp hàng. Nhân viên phục vụ <b>trọn vẹn một khách rồi mới sang khách tiếp theo</b>. Không bao giờ bỏ dở khách này để làm giúp khách kia.</div>
+
+  <div class="flow">
+    <div class="b">Khách A: <code>INCR pv</code></div><span class="arrow">→</span>
+    <div class="b">Khách B: <code>INCR pv</code></div><span class="arrow">→</span>
+    <div class="b">Khách C: <code>GET pv</code></div><span class="arrow">→</span>
+    <div class="b red">Một nhân viên làm lần lượt</div><span class="arrow">→</span>
+    <div class="b">Dữ liệu trong RAM</div>
+  </div>
+
+  <ul>
+    <li><b>Một lệnh = một khách.</b> Lệnh chạy từ đầu đến cuối, không ai xen vào giữa.</li>
+    <li>Đó là nghĩa của <b>atomic</b> (nguyên tử): không ai nhìn thấy trạng thái "làm được một nửa".</li>
+    <li>Redis nhanh vì dữ liệu nằm trong <b>RAM</b>, thực thi lệnh <b>một luồng</b> (không tốn công khóa), và dùng cấu trúc dữ liệu được chọn kỹ.</li>
+  </ul>
+
+  <div class="card warn"><b class="t">Mặt trái</b>
+  Chỉ một nhân viên, nên <b>một lệnh chậm làm cả quầy đứng</b>. Ví dụ <code>KEYS *</code> trên hàng triệu key chặn mọi client.</div>
+
+  <div class="card key"><b class="t">Phải nhớ cho các bài sau</b>
+  Quầy chỉ bảo đảm trọn vẹn <b>trong phạm vi một lệnh</b>. Giữa hai lệnh khác nhau của cùng một client, khách khác có thể chen vào.</div>
+
+  <h3>Thử ngay</h3>
+  <p>Bấm nút chạy, xem kết quả trong terminal ở dưới màn hình.</p>
+  <pre class="code" data-run><span class="c"># Lệnh đầu tiên</span>
+PING
+SET greeting xin-chao
+GET greeting</pre>
+
+  <div class="quiz" data-answer="1" data-id="1">
+    <h4>Câu hỏi: vì sao một lệnh Redis "an toàn" khi nhiều client cùng gọi?</h4>
+    <button class="opt">Vì Redis có nhiều luồng và khóa từng key</button>
+    <button class="opt">Vì Redis chỉ thực thi một lệnh tại một thời điểm, mỗi lệnh chạy trọn vẹn</button>
+    <button class="opt">Vì client tự khóa trước khi gửi lệnh</button>
+    <p class="why">Đúng ý 2: một luồng thực thi, lệnh nào chạy là chạy hết. Không có khóa giữa các luồng vì không có luồng thứ hai.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 2 ===================== -->
+<section class="lesson" data-title="Race condition và INCR">
+  <h2>Bài 2. Race condition và <code>INCR</code></h2>
+  <p class="sub">Vì sao <code>GET</code> rồi <code>SET</code> làm mất dữ liệu. Khoảng 4 phút.</p>
+
+  <p><b>Mục tiêu:</b> hai API instance (A và B) mỗi bên ghi một lượt xem. Đúng thì <code>pv</code> tăng <b>2</b>, từ 100 lên 102.</p>
+
+  <h3>Cách sai: đọc rồi ghi</h3>
+  <p>Mỗi instance làm <code>GET pv</code> → cộng 1 ở phía mình → <code>SET pv &lt;số mới&gt;</code>. Đó là <b>ba bước riêng</b>, khách khác chen vào được giữa. Bấm <b>Bước tiếp</b> để xem từng khoảnh khắc.</p>
+
+  <div class="stepper" data-id="race"></div>
+
+  <div class="card warn"><b class="t">Vì sao khó thấy</b>
+  Nếu A và B làm xong việc của mình trước khi người kia bắt đầu thì kết quả vẫn đúng. Lỗi chỉ lộ khi hai bên <b>chạy chồng nhau</b>, tức là khi tải cao. Test đơn giản không bắt được.</div>
+
+  <h3>Cách đúng: một lệnh <code>INCR</code></h3>
+  <p><code>INCR pv</code> đọc, cộng 1, ghi <b>trong cùng một lệnh</b>. Nhân viên quầy không bỏ dở giữa chừng.</p>
+
+  <div class="stepper" data-id="incr"></div>
+
+  <h3>Thử ngay</h3>
+  <pre class="code" data-run>SET pv 100
+INCR pv
+INCR pv
+GET pv</pre>
+
+  <div class="card key"><b class="t">Quy tắc rút ra</b>
+  Thấy mình định viết "đọc, sửa, ghi" thì dừng lại và tìm một lệnh Redis làm cả ba: <code>INCR</code>, <code>SADD</code>, <code>ZINCRBY</code>, <code>HINCRBY</code>.</div>
+
+  <div class="quiz" data-answer="0" data-id="2">
+    <h4>Câu hỏi: hai instance cùng chạy <code>GET pv</code> (nhận 100), mỗi bên <code>SET pv 101</code>. Kết quả cuối?</h4>
+    <button class="opt">101, mất một lượt xem</button>
+    <button class="opt">102, Redis tự cộng dồn</button>
+    <button class="opt">Redis báo lỗi vì ghi trùng</button>
+    <p class="why">Đúng ý 1. Cả hai cùng đọc 100 và cùng ghi 101. Không có lỗi nào được báo, nên rất dễ bỏ sót.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 3 ===================== -->
+<section class="lesson" data-title="Atomic không có nghĩa là liền nhau">
+  <h2>Bài 3. Atomic không có nghĩa là liền nhau</h2>
+  <p class="sub">Vì sao <code>INCR</code> + <code>EXPIRE</code> vẫn có thể hỏng. Khoảng 4 phút.</p>
+
+  <p>Bài 1 nói mỗi lệnh là trọn vẹn. Nhưng <b>hai lệnh đứng cạnh nhau thì không phải một khối</b>.</p>
+  <p><b>Mục tiêu:</b> key <code>pv:2026-12-01</code> tự xoá sau 2 ngày (172800 giây). Cách ngây thơ:</p>
+  <pre class="code">INCR pv:2026-12-01
+EXPIRE pv:2026-12-01 172800</pre>
+
+  <p>Ứng dụng sập <b>giữa hai lệnh</b>. Bấm xem điều gì xảy ra:</p>
+  <div class="stepper" data-id="crash"></div>
+
+  <div class="card warn"><b class="t">Hậu quả</b>
+  <code>TTL</code> trả <code>-1</code> nghĩa là "key này không bao giờ hết hạn". Mỗi lần sự cố như vậy để lại một key rác sống mãi, RAM đầy dần.</div>
+
+  <h3>Cách sửa: Lua script</h3>
+  <p>Lua gom hai lệnh thành <b>một khối</b>: cả đoạn chạy như một lệnh duy nhất, không ai chen vào.</p>
+  <pre class="code">local v = redis.call('INCR', KEYS[1])
+if v == 1 then
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+return v</pre>
+
+  <table>
+    <tr><th>Lần gọi</th><th><code>INCR</code> trả về</th><th><code>v == 1</code>?</th><th><code>EXPIRE</code> chạy?</th><th>TTL sau</th></tr>
+    <tr><td>1</td><td>1</td><td>Có (key vừa tạo)</td><td>Có</td><td>172800</td></tr>
+    <tr><td>2</td><td>2</td><td>Không</td><td>Không</td><td>đang giảm dần</td></tr>
+    <tr><td>3</td><td>3</td><td>Không</td><td>Không</td><td>tiếp tục giảm, <b>không bị đặt lại</b></td></tr>
+  </table>
+  <p class="note">Chỉ đặt TTL khi <code>v == 1</code> để TTL tính từ lúc key được <b>tạo</b>. Nếu lần nào cũng <code>EXPIRE</code> thì key hoạt động liên tục sẽ không bao giờ hết hạn.</p>
+
+  <h3>Thử ngay (mô phỏng tình huống)</h3>
+  <p>Chạy hai lệnh rồi xem TTL. Đây là tình huống "ứng dụng đã sập trước khi gọi <code>EXPIRE</code>":</p>
+  <pre class="code" data-run>FLUSHALL
+INCR pv:2026-12-01
+TTL pv:2026-12-01
+<span class="c"># -1 = không có TTL. Giờ đặt TTL như khi mọi thứ chạy đúng:</span>
+EXPIRE pv:2026-12-01 172800
+TTL pv:2026-12-01</pre>
+  <p class="note">Lưu ý: terminal này là bản mô phỏng chạy trong trình duyệt, không thực thi Lua. Hãy thử Lua thật bằng <code>redis-cli</code> hoặc theo <code>redis-kien-thuc-nen-tang.md</code> chương 6.4.</p>
+
+  <div class="quiz" data-answer="2" data-id="3">
+    <h4>Câu hỏi: ứng dụng sập ngay sau <code>INCR</code>, trước <code>EXPIRE</code>. <code>TTL</code> của key là gì?</h4>
+    <button class="opt">172800</button>
+    <button class="opt">-2</button>
+    <button class="opt">-1</button>
+    <p class="why">Đúng ý 3. Key tồn tại nhưng chưa bao giờ được đặt TTL, nên không tự hết hạn. <code>-2</code> là key không tồn tại.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 4 ===================== -->
+<section class="lesson" data-title="Pipeline, transaction, Lua">
+  <h2>Bài 4. Pipeline, transaction, Lua</h2>
+  <p class="sub">Ba thứ hay bị nhầm. Khoảng 5 phút.</p>
+
+  <p>Cùng một việc: ghi một lượt xem cần 3 lệnh <code>INCR a</code>, <code>INCR b</code>, <code>INCR c</code> (rút gọn từ 4 lệnh của dự án). Cùng lúc, <b>client Y</b> gửi một lệnh <code>DEL b</code>.</p>
+
+  <h3>4.0. Không dùng gì: 3 lần đi-về</h3>
+  <p>Mỗi lệnh phải chờ kết quả rồi mới gửi lệnh tiếp. Mỗi lần đi-về mạng gọi là <b>RTT</b>. 3 lệnh tốn <b>3 RTT</b>. Chậm vì chờ mạng, không phải vì Redis chậm.</p>
+
+  <h3>4.1. Pipeline: gom lệnh, chỉ đi-về một lần</h3>
+  <p>Client X gửi cả ba lệnh một lượt rồi đọc cả ba kết quả: <b>1 RTT</b>. Nhưng pipeline <b>chỉ là cách gửi cho nhanh</b>, không phải khối bất khả xâm phạm. Lệnh của Y vẫn có thể chen vào:</p>
+  <table>
+    <tr><th>Thứ tự Redis chạy</th><th>Lệnh</th><th>Của ai</th></tr>
+    <tr><td>1</td><td><code>INCR a</code></td><td>X</td></tr>
+    <tr><td>2</td><td><code>DEL b</code></td><td class="bad">Y chen vào</td></tr>
+    <tr><td>3</td><td><code>INCR b</code></td><td>X (tạo lại <code>b</code> từ 0)</td></tr>
+    <tr><td>4</td><td><code>INCR c</code></td><td>X</td></tr>
+  </table>
+
+  <h3>4.2. Transaction (<code>MULTI</code> / <code>EXEC</code>): khối không bị chen</h3>
+  <p>X gửi <code>MULTI</code>, rồi ba lệnh (Redis chỉ <b>xếp hàng</b>, chưa chạy), rồi <code>EXEC</code>. Lúc <code>EXEC</code>, cả ba chạy <b>liền nhau</b>:</p>
+  <table>
+    <tr><th>Thứ tự Redis chạy</th><th>Lệnh</th><th>Của ai</th></tr>
+    <tr><td>1</td><td><code>INCR a</code></td><td>X (trong khối)</td></tr>
+    <tr><td>2</td><td><code>INCR b</code></td><td>X (trong khối)</td></tr>
+    <tr><td>3</td><td><code>INCR c</code></td><td>X (trong khối)</td></tr>
+    <tr><td>4</td><td><code>DEL b</code></td><td class="good">Y phải chờ khối xong</td></tr>
+  </table>
+  <div class="card warn"><b class="t">Hai điều hay hiểu nhầm</b>
+  1. <b>Không có rollback.</b> Nếu lệnh thứ 2 lỗi lúc chạy, lệnh 1 và 3 <b>vẫn đã chạy</b>. Khác transaction của SQL.<br>
+  2. <b>Không dùng kết quả giữa chừng được.</b> Mọi thứ chỉ chạy lúc <code>EXEC</code>, nên không viết được "nếu <code>INCR a</code> ra 1 thì làm thêm...".</div>
+
+  <h3>4.3. Lua: khối không bị chen, và có <code>if</code></h3>
+  <p>Lua rẽ nhánh được theo kết quả giữa chừng (như <code>v == 1</code> ở bài 3), và cả đoạn vẫn chạy như một lệnh.</p>
+
+  <h3>Bảng chốt</h3>
+  <table>
+    <tr><th></th><th>Giảm số lần đi-về</th><th>Không bị chen</th><th>Có <code>if</code> theo kết quả giữa chừng</th></tr>
+    <tr><td>Không dùng gì</td><td class="bad">Không</td><td>(mỗi lệnh riêng)</td><td>Ở phía client, tốn RTT và có thể bị chen</td></tr>
+    <tr><td>Pipeline</td><td class="good">Có</td><td class="bad">Không</td><td class="bad">Không</td></tr>
+    <tr><td><code>MULTI/EXEC</code></td><td class="good">Có</td><td class="good">Có</td><td class="bad">Không</td></tr>
+    <tr><td>Lua</td><td class="good">Có</td><td class="good">Có</td><td class="good">Có</td></tr>
+  </table>
+  <div class="card key"><b class="t">Chọn nhanh</b>
+  Chỉ cần nhanh → pipeline. Cần không bị chen → <code>MULTI/EXEC</code>. Cần <code>if</code> → Lua.</div>
+
+  <h3>Thử ngay</h3>
+  <p>Terminal mô phỏng chạy từng lệnh tuần tự nên chỉ minh hoạ kết quả cuối, không mô phỏng việc bị chen.</p>
+  <pre class="code" data-run>FLUSHALL
+INCR a
+INCR b
+INCR c
+DEL b
+INCR b</pre>
+
+  <div class="quiz" data-answer="1" data-id="4">
+    <h4>Câu hỏi: khác biệt chính giữa pipeline và <code>MULTI/EXEC</code>?</h4>
+    <button class="opt">Pipeline giảm RTT, <code>MULTI/EXEC</code> thì không</button>
+    <button class="opt"><code>MULTI/EXEC</code> bảo đảm các lệnh chạy liền nhau, pipeline thì không</button>
+    <button class="opt"><code>MULTI/EXEC</code> có rollback còn pipeline thì không</button>
+    <p class="why">Đúng ý 2. Cả hai đều giảm RTT, và cả hai đều không rollback. Điểm khác là có bị lệnh của client khác chen vào giữa hay không.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 5 ===================== -->
+<section class="lesson" data-title="TTL: khi nào mất, khi nào giữ">
+  <h2>Bài 5. TTL: khi nào mất, khi nào giữ</h2>
+  <p class="sub">Chỗ hay sai nhất khi dùng key hết hạn. Khoảng 4 phút.</p>
+
+  <p><b>TTL</b> (Time To Live) là thời gian sống còn lại của key. Nó gắn với <b>key</b>, không gắn với giá trị. Có lệnh làm TTL <b>mất</b>, có lệnh <b>giữ nguyên</b>.</p>
+  <p>Theo dõi một key. <code>TTL</code> trả số giây còn lại; <code>-1</code> là không có TTL; <code>-2</code> là key không tồn tại.</p>
+
+  <table>
+    <tr><th>Bước</th><th>Lệnh</th><th>Giá trị</th><th><code>TTL k</code> sau lệnh</th></tr>
+    <tr><td>1</td><td><code>SET k 1 EX 100</code></td><td>1</td><td>100</td></tr>
+    <tr><td>2</td><td>(chờ 30 giây)</td><td>1</td><td>70</td></tr>
+    <tr><td>3</td><td><code>INCR k</code></td><td>2</td><td class="good"><b>70</b> (giữ nguyên)</td></tr>
+    <tr><td>4</td><td><code>SET k 5</code></td><td>5</td><td class="bad"><b>-1</b> (TTL bị xoá)</td></tr>
+    <tr><td>5</td><td><code>SET k 5 EX 100</code></td><td>5</td><td>100 (đặt lại)</td></tr>
+    <tr><td>6</td><td><code>SET k 6 KEEPTTL</code> (Redis 6.0+)</td><td>6</td><td class="good">giữ nguyên như cũ</td></tr>
+  </table>
+
+  <div class="card key"><b class="t">Quy tắc</b>
+  Lệnh <b>sửa giá trị tại chỗ</b> (<code>INCR</code>, <code>SADD</code>, <code>ZINCRBY</code>, <code>HINCRBY</code>) <b>giữ</b> TTL.<br>
+  Lệnh <b>ghi đè cả key</b> (<code>SET</code> thường) <b>xoá</b> TTL, trừ khi thêm <code>KEEPTTL</code>.<br>
+  Muốn ghi giá trị kèm TTL trong một lệnh atomic: <code>SET k v EX 100</code>.</div>
+
+  <h3>Thử ngay: tự làm lại bảng trên</h3>
+  <p><code>ADVANCE 30</code> là lệnh riêng của terminal mô phỏng: tua đồng hồ giả lập thêm 30 giây (xem đồng hồ ở thanh terminal).</p>
+  <pre class="code" data-run>FLUSHALL
+SET k 1 EX 100
+ADVANCE 30
+TTL k
+INCR k
+TTL k
+SET k 5
+TTL k</pre>
+
+  <h3>Key hết hạn thật sự biến mất khi nào?</h3>
+  <p>Redis <b>không canh đồng hồ cho từng key</b>. Key hết hạn mà chưa ai chạm vào có thể còn nằm trong RAM thêm một lúc. Nhưng bạn <b>không bao giờ đọc được</b> nó:</p>
+  <ul>
+    <li><b>Xoá khi truy cập:</b> <code>GET k</code> thấy key quá hạn thì xoá ngay và trả <code>nil</code>.</li>
+    <li><b>Xoá định kỳ:</b> chu trình nền lấy mẫu ngẫu nhiên các key có TTL, xoá những key đã quá hạn.</li>
+  </ul>
+  <pre class="code" data-run>FLUSHALL
+SET tam hello EX 2
+ADVANCE 5
+GET tam
+EXISTS tam</pre>
+
+  <div class="card warn"><b class="t">Không đặt TTL được cho một phần tử trong Set hay Sorted Set.</b>
+  TTL chỉ áp cho cả key. Vì vậy dự án mô phỏng "hết hạn" của người online bằng điểm số là thời gian. Xem bài 6.</div>
+
+  <div class="quiz" data-answer="0" data-id="5">
+    <h4>Câu hỏi: key <code>k</code> có TTL 70. Chạy <code>SET k 5</code>. TTL còn bao nhiêu?</h4>
+    <button class="opt">-1, TTL bị xoá</button>
+    <button class="opt">70, giữ nguyên</button>
+    <button class="opt">100, Redis đặt lại mặc định</button>
+    <p class="why">Đúng ý 1. <code>SET</code> thường ghi đè cả key và bỏ TTL. Muốn giữ phải dùng <code>SET k 5 KEEPTTL</code>.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 6 ===================== -->
+<section class="lesson" data-title="Sorted Set làm ai đang online">
+  <h2>Bài 6. Sorted Set làm "ai đang online"</h2>
+  <p class="sub">Điểm số là thời gian. Khoảng 5 phút.</p>
+
+  <p><b>Sorted Set</b> là tập hợp mà mỗi phần tử có một <b>điểm số</b>, và Redis luôn giữ chúng <b>xếp theo điểm tăng dần</b>.</p>
+  <p><b>Ý tưởng của dự án:</b> dùng điểm số là <b>thời điểm hoạt động gần nhất</b> (giây). Điểm càng lớn thì hoạt động càng gần đây. Điểm quá cũ thì coi là đã rời đi.</p>
+  <div class="card key"><b class="t">Quy tắc</b>
+  Online nếu điểm số <code>&gt;= now - 60</code>. Vậy cần xoá phần tử có điểm số <code>&lt; now - 60</code>.</div>
+
+  <h3>Kéo thanh trượt để xem</h3>
+  <p>Các sự kiện: <b>t=100</b> v1 mở trang, <b>t=110</b> v2 mở trang, <b>t=140</b> v1 gửi heartbeat. Kéo <code>now</code> và xem ai còn online. Vạch trắng là mốc cắt <code>now - 60</code>.</p>
+  <div class="card">
+    <label>now = <b id="nowv">150</b> &nbsp; mốc cắt <code>now - 60</code> = <b id="cutv">90</b></label>
+    <input class="slider" id="nowslider" type="range" min="100" max="210" value="150">
+    <div class="members" id="members"></div>
+    <p id="onlinecount" style="margin:6px 0 0"></p>
+  </div>
+
+  <h3>Dấu <code>(</code> quan trọng thế nào</h3>
+  <p>Lệnh dọn là <code>ZREMRANGEBYSCORE online -inf (140</code>. <code>-inf</code> là âm vô cực. <code>(140</code> có dấu <code>(</code> nghĩa là <b>loại trừ chính 140</b>: chỉ xoá điểm số nhỏ hơn hẳn 140. Bỏ dấu <code>(</code> thì xoá cả điểm số bằng 140, và <code>v1</code> (hoạt động đúng 60 giây trước) bị xoá nhầm.</p>
+
+  <h3>Thử ngay</h3>
+  <p>Chạy từng đợt rồi đọc kết quả. Dòng cuối thử bỏ dấu <code>(</code> để thấy khác biệt.</p>
+  <pre class="code" data-run>FLUSHALL
+ZADD online 100 v1
+ZADD online 110 v2
+ZADD online 140 v1
+ZRANGE online 0 -1 WITHSCORES
+<span class="c"># now = 200, mốc cắt = 140</span>
+ZREMRANGEBYSCORE online -inf (140
+ZCARD online</pre>
+  <pre class="code" data-run><span class="c"># Làm lại nhưng THIẾU dấu (</span>
+FLUSHALL
+ZADD online 100 v1
+ZADD online 110 v2
+ZADD online 140 v1
+ZREMRANGEBYSCORE online -inf 140
+ZCARD online</pre>
+
+  <h3>Hai cách dùng điểm số</h3>
+  <table>
+    <tr><th>Cách</th><th>Điểm số là</th><th>Lệnh ghi</th><th>Dùng ở dự án</th></tr>
+    <tr><td>1</td><td>Bộ đếm</td><td><code>ZINCRBY key 1 member</code></td><td><code>top-pages</code> (bảng xếp hạng)</td></tr>
+    <tr><td>2</td><td>Thời gian</td><td><code>ZADD key now member</code></td><td><code>online</code> (heartbeat)</td></tr>
+  </table>
+  <pre class="code" data-run>FLUSHALL
+ZINCRBY top-pages 1 /products
+ZINCRBY top-pages 1 /products
+ZINCRBY top-pages 1 /
+ZRANGE top-pages 0 9 REV WITHSCORES</pre>
+
+  <div class="quiz" data-answer="1" data-id="6">
+    <h4>Câu hỏi: tại <code>now = 200</code>, <code>v1</code> có điểm số 140. Lệnh dọn <code>ZREMRANGEBYSCORE online -inf (140</code> làm gì với <code>v1</code>?</h4>
+    <button class="opt">Xoá <code>v1</code> vì 140 &lt; 200</button>
+    <button class="opt">Giữ <code>v1</code> vì <code>(140</code> chỉ xoá điểm nhỏ hơn hẳn 140</button>
+    <button class="opt">Báo lỗi cú pháp</button>
+    <p class="why">Đúng ý 2. <code>v1</code> hoạt động đúng 60 giây trước, vẫn tính là online. Sang <code>now = 201</code> thì mốc cắt là 141 và <code>v1</code> mới bị xoá.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 7 ===================== -->
+<section class="lesson" data-title="Giá trị trả về của SADD">
+  <h2>Bài 7. Giá trị trả về của <code>SADD</code></h2>
+  <p class="sub">Biết visitor mới hay cũ mà không cần hỏi riêng. Khoảng 3 phút.</p>
+
+  <p><code>SADD</code> thêm phần tử vào Set và <b>trả về số phần tử thực sự mới</b>. Con số này cho biết miễn phí "visitor này mới hay cũ".</p>
+  <table>
+    <tr><th>Bước</th><th>Lệnh</th><th>Trả về</th><th>Set sau đó</th><th>Ý nghĩa</th></tr>
+    <tr><td>1</td><td><code>SADD visitors v1</code></td><td><b>1</b></td><td><code>{v1}</code></td><td>v1 <b>mới</b></td></tr>
+    <tr><td>2</td><td><code>SADD visitors v1</code></td><td><b>0</b></td><td><code>{v1}</code></td><td>v1 <b>đã có</b></td></tr>
+    <tr><td>3</td><td><code>SADD visitors v2</code></td><td><b>1</b></td><td><code>{v1, v2}</code></td><td>v2 mới</td></tr>
+    <tr><td>4</td><td><code>SCARD visitors</code></td><td>2</td><td><code>{v1, v2}</code></td><td>2 visitor duy nhất</td></tr>
+  </table>
+
+  <div class="card tip"><b class="t">Vì sao tốt hơn "kiểm tra rồi thêm"</b>
+  Nếu viết <code>SISMEMBER</code> (có chưa?) rồi <code>SADD</code> (thêm), hai bước đó là hai lệnh riêng và dính race condition (bài 2). Dùng giá trị trả về của <b>một</b> lệnh <code>SADD</code> thì "kiểm tra và thêm" là một khối.</div>
+
+  <p>Số lượt xem <code>pv</code> đếm <b>mọi</b> lượt, còn <code>SCARD</code> chỉ đếm người <b>khác nhau</b>:</p>
+  <table>
+    <tr><th>Sự kiện</th><th><code>pv</code></th><th><code>SCARD visitors</code></th></tr>
+    <tr><td>v1 xem trang</td><td>1</td><td>1</td></tr>
+    <tr><td>v1 xem lại</td><td>2</td><td>1</td></tr>
+    <tr><td>v2 xem trang</td><td>3</td><td>2</td></tr>
+  </table>
+
+  <h3>Thử ngay: mô phỏng ba lượt xem</h3>
+  <pre class="code" data-run>FLUSHALL
+INCR pv
+SADD visitors v1
+INCR pv
+SADD visitors v1
+INCR pv
+SADD visitors v2
+GET pv
+SCARD visitors</pre>
+
+  <div class="card warn"><b class="t">Chi phí</b>
+  Set lưu <b>từng phần tử</b>, nên RAM tăng theo số visitor. Hàng triệu visitor mỗi ngày sẽ tốn nhiều RAM. Phương án tiết kiệm hơn là HyperLogLog (<code>PFADD</code>/<code>PFCOUNT</code>): bộ nhớ cố định khoảng 12 KB nhưng chỉ cho số xấp xỉ, sai số chuẩn khoảng 0,81%, và không liệt kê được phần tử.</div>
+
+  <div class="quiz" data-answer="2" data-id="7">
+    <h4>Câu hỏi: <code>SADD visitors v1</code> trả <code>0</code>. Điều đó nói gì?</h4>
+    <button class="opt">Lệnh thất bại</button>
+    <button class="opt">Set đang rỗng</button>
+    <button class="opt"><code>v1</code> đã có sẵn trong Set, không thêm phần tử mới</button>
+    <p class="why">Đúng ý 3. Trả <code>1</code> là phần tử mới, trả <code>0</code> là đã có.</p>
+  </div>
+</section>
+
+<!-- ===================== BÀI 8 ===================== -->
+<section class="lesson" data-title="Idempotent và flush sang PostgreSQL">
+  <h2>Bài 8. Idempotent và flush sang PostgreSQL</h2>
+  <p class="sub">Vì sao chạy flush hai lần vẫn đúng. Khoảng 4 phút.</p>
+
+  <p><b>Idempotent</b> nghĩa là làm một thao tác <b>nhiều lần cho kết quả giống làm một lần</b>.</p>
+  <table>
+    <tr><th>Thao tác</th><th>Gọi 1 lần</th><th>Gọi 3 lần</th><th>Idempotent?</th></tr>
+    <tr><td><code>SADD visitors v1</code></td><td>Set có <code>v1</code></td><td>Set vẫn chỉ có <code>v1</code></td><td class="good">Có</td></tr>
+    <tr><td><code>ZADD online 100 v1</code></td><td><code>v1:100</code></td><td><code>v1:100</code></td><td class="good">Có</td></tr>
+    <tr><td><code>INCR pv</code></td><td>tăng 1</td><td>tăng 3</td><td class="bad">Không</td></tr>
+  </table>
+
+  <p><b>Vì sao quan trọng:</b> worker flush có thể chạy hai lần liên tiếp (lỗi rồi chạy lại, hoặc hai API instance cùng chạy). Ta muốn kết quả trong PostgreSQL <b>vẫn đúng</b>.</p>
+  <p>Giả sử <code>pv:2026-12-01 = 3</code> trong Redis. Hai cách viết flush:</p>
+
+  <h3>Cách sai: cộng dồn vào PostgreSQL</h3>
+  <p><code>UPDATE DailyStat SET PageViews = PageViews + 3</code></p>
+  <table>
+    <tr><th>Lần flush</th><th><code>DailyStat.PageViews</code> sau đó</th><th>Đúng không?</th></tr>
+    <tr><td>Trước khi flush</td><td>0</td><td></td></tr>
+    <tr><td>Lần 1</td><td>3</td><td class="good">Đúng</td></tr>
+    <tr><td>Lần 2 (chạy lại, không có view mới)</td><td><b>6</b></td><td class="bad">Sai</td></tr>
+  </table>
+
+  <h3>Cách đúng: ghi đè bằng giá trị tuyệt đối</h3>
+  <p><code>UPDATE DailyStat SET PageViews = 3</code> (giá trị đọc từ Redis, không phải "cộng thêm")</p>
+  <table>
+    <tr><th>Sự kiện</th><th><code>pv</code> trong Redis</th><th><code>DailyStat.PageViews</code> sau đó</th><th>Đúng không?</th></tr>
+    <tr><td>Flush lần 1</td><td>3</td><td>3</td><td class="good">Đúng</td></tr>
+    <tr><td>Flush lần 2 (chạy lại)</td><td>3</td><td>3</td><td class="good">Đúng</td></tr>
+    <tr><td>Có thêm 2 lượt xem, flush lần 3</td><td>5</td><td>5</td><td class="good">Đúng</td></tr>
+    <tr><td>Hai instance cùng flush lúc đó</td><td>5</td><td>5</td><td class="good">Đúng</td></tr>
+  </table>
+
+  <div class="card key"><b class="t">Vì sao đúng</b>
+  Redis đang giữ <b>tổng tích luỹ của cả ngày</b>. "Ghi đè bằng tổng đó" luôn đúng dù chạy bao nhiêu lần. Đây là lý do thiết kế chọn ghi đè thay vì cộng dồn, và cũng là lý do chưa cần khóa phân tán cho worker flush.</div>
+
+  <h3>Thử ngay: so sánh hai cách</h3>
+  <p>Mô phỏng PostgreSQL bằng hai key: <code>pg:overwrite</code> và <code>pg:add</code>. Chạy cùng một "flush" hai lần.</p>
+  <pre class="code" data-run>FLUSHALL
+SET pv 3
+<span class="c"># Flush lần 1: ghi đè | cộng dồn</span>
+SET pg:overwrite 3
+INCRBY pg:add 3
+<span class="c"># Flush lần 2 (chạy lại)</span>
+SET pg:overwrite 3
+INCRBY pg:add 3
+GET pg:overwrite
+GET pg:add</pre>
+
+  <div class="quiz" data-answer="0" data-id="8">
+    <h4>Câu hỏi: vì sao flush ghi đè an toàn khi chạy lại còn cộng dồn thì không?</h4>
+    <button class="opt">Ghi đè đặt giá trị bằng tổng hiện tại của Redis, chạy lại vẫn ra cùng một số</button>
+    <button class="opt">Cộng dồn chậm hơn nên dễ lỗi</button>
+    <button class="opt">PostgreSQL không cho phép <code>UPDATE ... + n</code></button>
+    <p class="why">Đúng ý 1. Cộng dồn thêm lại phần cũ mỗi lần chạy, nên số tăng gấp đôi khi chạy hai lần.</p>
+  </div>
+
+  <div class="card tip"><b class="t">Hết 8 bài</b>
+  Bước tiếp theo: đọc <code>redis-kien-thuc-nen-tang.md</code> (Pub/Sub, persistence, eviction, cluster) rồi bắt đầu Task 1 trong <code>visitor-analytics-plan.md</code>.</div>
+</section>
+
+<div class="pager">
+  <button class="btn" id="prev">← Bài trước</button>
+  <button class="btn primary" id="next">Bài sau →</button>
+</div>
+
+</main>
+</div>
+
+<!-- ===================== TERMINAL ===================== -->
+<div id="term">
+  <div id="termbar">
+    <b>redis&gt;</b> Terminal mô phỏng
+    <span id="clock">đồng hồ: t=0s</span>
+    <span class="sp"></span>
+    <button class="btn" id="tclear">Xoá màn hình</button>
+    <button class="btn" id="treset">Reset dữ liệu</button>
+    <button class="btn" id="tmin">Thu nhỏ</button>
+  </div>
+  <div id="out"></div>
+  <div id="inrow"><span>redis&gt;</span><input id="inp" autocomplete="off" spellcheck="false" placeholder="Gõ lệnh, ví dụ: SET a 1 rồi nhấn Enter. Gõ HELP để xem lệnh hỗ trợ."></div>
+</div>
+
+<script>
+/*ENGINE-START*/
+function createRedis(){
+  let now=0; const data=new Map(); const exp=new Map();
+  const ERR_TYPE='(error) WRONGTYPE Operation against a key holding the wrong kind of value';
+  const ERR_INT='(error) ERR value is not an integer or out of range';
+  const ERR_FLOAT='(error) ERR value is not a valid float';
+  const ERR_SYNTAX='(error) ERR syntax error';
+  const alive=k=>{ if(exp.has(k)&&exp.get(k)<=now){data.delete(k);exp.delete(k);} return data.has(k); };
+  const wrongArgs=c=>`(error) ERR wrong number of arguments for '${c.toLowerCase()}' command`;
+  const q=s=>`"${s}"`;
+  const num=n=>String(n);
+  const list=a=>a.length?a.map((x,i)=>`${i+1}) ${x}`).join('\n'):'(empty array)';
+  function tokenize(line){
+    const out=[]; const re=/"([^"]*)"|'([^']*)'|(\S+)/g; let m;
+    while((m=re.exec(line))) out.push(m[1]!==undefined?m[1]:m[2]!==undefined?m[2]:m[3]);
+    return out;
+  }
+  function bound(s,isMin){
+    s=String(s); let ex=false;
+    if(s[0]==='('){ex=true;s=s.slice(1);}
+    let v;
+    if(/^[+-]?inf$/i.test(s)) v=s[0]==='-'?-Infinity:Infinity; else v=Number(s);
+    if(Number.isNaN(v)) return null;
+    return {v,ex};
+  }
+  const sortedZ=m=>[...m.entries()].sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:a[0]>b[0]?1:0));
+  function rangeIdx(len,s,e){
+    s=parseInt(s,10); e=parseInt(e,10);
+    if(Number.isNaN(s)||Number.isNaN(e)) return null;
+    if(s<0)s=Math.max(len+s,0); if(e<0)e=len+e;
+    if(e>=len)e=len-1;
+    if(s>e||s>=len) return [];
+    return [s,e];
+  }
+  function getType(k,t){ if(!alive(k)) return null; return data.get(k).t===t?'ok':'wrong'; }
+  function exec(line){
+    const a=tokenize(line.trim()); if(!a.length) return {out:'',err:false};
+    const cmd=a[0].toUpperCase(); const A=a.slice(1);
+    const r=(out)=>({out,err:out.startsWith('(error)')});
+    switch(cmd){
+      case 'HELP': return r('Lệnh hỗ trợ: PING SET GET INCR INCRBY DEL EXISTS EXPIRE TTL KEYS TYPE\n  SADD SCARD SISMEMBER SMEMBERS\n  ZADD ZINCRBY ZRANGE ZREVRANGE ZREMRANGEBYSCORE ZCARD ZSCORE\n  FLUSHALL\nLệnh riêng của terminal này: ADVANCE <giây> (tua đồng hồ giả lập)');
+      case 'PING': return r('PONG');
+      case 'FLUSHALL': data.clear();exp.clear();return r('OK');
+      case 'ADVANCE': { const n=Number(A[0]); if(!Number.isFinite(n)||n<0) return r('(error) ERR cú pháp: ADVANCE <số giây>'); now+=n; return r(`(đồng hồ giả lập tăng ${n}s, bây giờ t=${now}s)`); }
+      case 'SET': {
+        if(A.length<2) return r(wrongArgs(cmd));
+        let ex=null,keep=false,nx=false;
+        for(let i=2;i<A.length;i++){
+          const o=A[i].toUpperCase();
+          if(o==='EX'){const n=parseInt(A[++i],10); if(!(n>0)) return r('(error) ERR invalid expire time in \'set\' command'); ex=n;}
+          else if(o==='KEEPTTL')keep=true; else if(o==='NX')nx=true; else return r(ERR_SYNTAX);
+        }
+        if(nx&&alive(A[0])) return r('(nil)');
+        const old=exp.get(A[0]);
+        data.set(A[0],{t:'string',v:A[1]});
+        if(ex!==null) exp.set(A[0],now+ex); else if(keep&&old!==undefined&&alive(A[0])) exp.set(A[0],old); else exp.delete(A[0]);
+        return r('OK');
+      }
+      case 'GET': {
+        if(A.length!==1) return r(wrongArgs(cmd));
+        const t=getType(A[0],'string'); if(t===null) return r('(nil)'); if(t==='wrong') return r(ERR_TYPE);
+        return r(q(data.get(A[0]).v));
+      }
+      case 'INCR': case 'INCRBY': {
+        const by=cmd==='INCR'?1:parseInt(A[1],10);
+        if(A.length!==(cmd==='INCR'?1:2)) return r(wrongArgs(cmd));
+        if(Number.isNaN(by)) return r(ERR_INT);
+        const t=getType(A[0],'string'); if(t==='wrong') return r(ERR_TYPE);
+        let cur=0; if(t==='ok'){ const s=data.get(A[0]).v; if(!/^-?\d+$/.test(s)) return r(ERR_INT); cur=parseInt(s,10); }
+        const nv=cur+by; data.set(A[0],{t:'string',v:String(nv)});
+        return r(`(integer) ${nv}`);
+      }
+      case 'DEL': { if(!A.length) return r(wrongArgs(cmd)); let n=0; for(const k of A){ if(alive(k)){data.delete(k);exp.delete(k);n++;} } return r(`(integer) ${n}`); }
+      case 'EXISTS': { if(!A.length) return r(wrongArgs(cmd)); let n=0; for(const k of A) if(alive(k)) n++; return r(`(integer) ${n}`); }
+      case 'EXPIRE': {
+        if(A.length<2) return r(wrongArgs(cmd));
+        const s=parseInt(A[1],10); if(Number.isNaN(s)) return r(ERR_INT);
+        const nx=(A[2]||'').toUpperCase()==='NX';
+        if(!alive(A[0])) return r('(integer) 0');
+        if(nx&&exp.has(A[0])) return r('(integer) 0');
+        exp.set(A[0],now+s); return r('(integer) 1');
+      }
+      case 'TTL': {
+        if(A.length!==1) return r(wrongArgs(cmd));
+        if(!alive(A[0])) return r('(integer) -2');
+        if(!exp.has(A[0])) return r('(integer) -1');
+        return r(`(integer) ${Math.ceil(exp.get(A[0])-now)}`);
+      }
+      case 'TYPE': { if(A.length!==1) return r(wrongArgs(cmd)); return r(alive(A[0])?data.get(A[0]).t:'none'); }
+      case 'KEYS': { const ks=[...data.keys()].filter(alive); return r(list(ks.map(q))); }
+      case 'SADD': {
+        if(A.length<2) return r(wrongArgs(cmd));
+        const t=getType(A[0],'set'); if(t==='wrong') return r(ERR_TYPE);
+        if(t===null) data.set(A[0],{t:'set',v:new Set()});
+        const s=data.get(A[0]).v; let n=0; for(const m of A.slice(1)) if(!s.has(m)){s.add(m);n++;}
+        return r(`(integer) ${n}`);
+      }
+      case 'SCARD': { if(A.length!==1) return r(wrongArgs(cmd)); const t=getType(A[0],'set'); if(t===null) return r('(integer) 0'); if(t==='wrong') return r(ERR_TYPE); return r(`(integer) ${data.get(A[0]).v.size}`); }
+      case 'SISMEMBER': { if(A.length!==2) return r(wrongArgs(cmd)); const t=getType(A[0],'set'); if(t===null) return r('(integer) 0'); if(t==='wrong') return r(ERR_TYPE); return r(`(integer) ${data.get(A[0]).v.has(A[1])?1:0}`); }
+      case 'SMEMBERS': { if(A.length!==1) return r(wrongArgs(cmd)); const t=getType(A[0],'set'); if(t===null) return r('(empty array)'); if(t==='wrong') return r(ERR_TYPE); return r(list([...data.get(A[0]).v].map(q))); }
+      case 'ZADD': {
+        if(A.length<3||(A.length-1)%2) return r(A.length<3?wrongArgs(cmd):ERR_SYNTAX);
+        for(let i=1;i<A.length;i+=2) if(!Number.isFinite(Number(A[i]))) return r(ERR_FLOAT);
+        const t=getType(A[0],'zset'); if(t==='wrong') return r(ERR_TYPE);
+        if(t===null) data.set(A[0],{t:'zset',v:new Map()});
+        const z=data.get(A[0]).v; let n=0;
+        for(let i=1;i<A.length;i+=2){ if(!z.has(A[i+1])) n++; z.set(A[i+1],Number(A[i])); }
+        return r(`(integer) ${n}`);
+      }
+      case 'ZINCRBY': {
+        if(A.length!==3) return r(wrongArgs(cmd));
+        const d=Number(A[1]); if(!Number.isFinite(d)) return r(ERR_FLOAT);
+        const t=getType(A[0],'zset'); if(t==='wrong') return r(ERR_TYPE);
+        if(t===null) data.set(A[0],{t:'zset',v:new Map()});
+        const z=data.get(A[0]).v; const nv=(z.get(A[2])||0)+d; z.set(A[2],nv);
+        return r(q(num(nv)));
+      }
+      case 'ZCARD': { if(A.length!==1) return r(wrongArgs(cmd)); const t=getType(A[0],'zset'); if(t===null) return r('(integer) 0'); if(t==='wrong') return r(ERR_TYPE); return r(`(integer) ${data.get(A[0]).v.size}`); }
+      case 'ZSCORE': { if(A.length!==2) return r(wrongArgs(cmd)); const t=getType(A[0],'zset'); if(t===null) return r('(nil)'); if(t==='wrong') return r(ERR_TYPE); const s=data.get(A[0]).v.get(A[1]); return r(s===undefined?'(nil)':q(num(s))); }
+      case 'ZRANGE': case 'ZREVRANGE': {
+        if(A.length<3) return r(wrongArgs(cmd));
+        let rev=cmd==='ZREVRANGE',ws=false;
+        for(const o of A.slice(3).map(x=>x.toUpperCase())){ if(o==='REV'&&cmd==='ZRANGE')rev=true; else if(o==='WITHSCORES')ws=true; else return r(ERR_SYNTAX); }
+        const t=getType(A[0],'zset'); if(t===null) return r('(empty array)'); if(t==='wrong') return r(ERR_TYPE);
+        let arr=sortedZ(data.get(A[0]).v); if(rev) arr=arr.reverse();
+        const ix=rangeIdx(arr.length,A[1],A[2]); if(ix===null) return r(ERR_INT);
+        if(!ix.length) return r('(empty array)');
+        const items=[]; for(const [m,s] of arr.slice(ix[0],ix[1]+1)){ items.push(q(m)); if(ws) items.push(q(num(s))); }
+        return r(list(items));
+      }
+      case 'ZREMRANGEBYSCORE': {
+        if(A.length!==3) return r(wrongArgs(cmd));
+        const lo=bound(A[1]),hi=bound(A[2]); if(!lo||!hi) return r('(error) ERR min or max is not a float');
+        const t=getType(A[0],'zset'); if(t===null) return r('(integer) 0'); if(t==='wrong') return r(ERR_TYPE);
+        const z=data.get(A[0]).v; let n=0;
+        for(const [m,s] of [...z.entries()]){
+          const okLo=lo.ex?s>lo.v:s>=lo.v; const okHi=hi.ex?s<hi.v:s<=hi.v;
+          if(okLo&&okHi){z.delete(m);n++;}
+        }
+        return r(`(integer) ${n}`);
+      }
+      default: return r(`(error) ERR unknown command '${a[0]}'`);
+    }
+  }
+  return { exec, now:()=>now, reset:()=>{data.clear();exp.clear();now=0;} };
+}
+/*ENGINE-END*/
+
+/* ===== UI ===== */
+const redis=createRedis();
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const out=$('#out'), inp=$('#inp');
+function printLine(text,cls){ const d=document.createElement('div'); if(cls)d.className=cls; d.textContent=text; out.appendChild(d); out.scrollTop=out.scrollHeight; }
+function updateClock(){ $('#clock').textContent=`đồng hồ: t=${redis.now()}s`; }
+function runCmd(line){
+  if(!line.trim()) return;
+  printLine('redis> '+line,'cmd');
+  const res=redis.exec(line);
+  if(res.out) printLine(res.out,res.err?'err':'');
+  updateClock();
+}
+const hist=[]; let hi=0;
+inp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ const v=inp.value; if(v.trim()){hist.push(v);hi=hist.length;} runCmd(v); inp.value=''; }
+  else if(e.key==='ArrowUp'){ if(hi>0){hi--;inp.value=hist[hi]||'';} e.preventDefault(); }
+  else if(e.key==='ArrowDown'){ if(hi<hist.length){hi++;inp.value=hist[hi]||'';} e.preventDefault(); }
+});
+$('#tclear').onclick=()=>{out.textContent='';};
+$('#treset').onclick=()=>{redis.reset();updateClock();printLine('(đã xoá toàn bộ dữ liệu và đặt đồng hồ về t=0)','info');};
+$('#tmin').onclick=()=>{const t=$('#term');t.classList.toggle('min');$('#tmin').textContent=t.classList.contains('min')?'Mở rộng':'Thu nhỏ';};
+printLine('Terminal mô phỏng Redis chạy ngay trong trình duyệt. Gõ HELP để xem lệnh hỗ trợ.','info');
+
+/* nút chạy cho code block */
+$$('pre.code[data-run]').forEach(pre=>{
+  const cmds=pre.textContent.split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+  const btn=document.createElement('button'); btn.className='run'; btn.textContent='▶ Chạy vào terminal';
+  btn.onclick=()=>{
+    $('#term').classList.remove('min'); $('#tmin').textContent='Thu nhỏ';
+    cmds.forEach(runCmd);
+  };
+  pre.appendChild(btn);
+});
+
+/* stepper */
+const STEPPERS={
+  race:{cols:['Thời điểm','Instance A','Instance B','pv trong Redis'],rows:[
+    ['1','GET pv → nhận 100','','100'],
+    ['2','','GET pv → nhận 100','100'],
+    ['3','tính 100 + 1 = 101','tính 100 + 1 = 101','100'],
+    ['4','SET pv 101','','101'],
+    ['5','','SET pv 101','101'],
+    ['Kết quả','','','101 (đúng ra phải là 102, mất một lượt xem)']]},
+  incr:{cols:['Thời điểm','Instance A','Instance B','pv trong Redis'],rows:[
+    ['1','gửi INCR pv','gửi INCR pv','100'],
+    ['2','Redis chạy lệnh của A → nhận 101','(đang xếp hàng)','101'],
+    ['3','','Redis chạy lệnh của B → nhận 102','102'],
+    ['Kết quả','','','102 (đúng, dù A hay B đến trước)']]},
+  crash:{cols:['Bước','Điều xảy ra','Giá trị','TTL của key'],rows:[
+    ['1','INCR pv:2026-12-01 chạy xong','1','-1 (chưa có TTL)'],
+    ['2','Ứng dụng sập','1','-1'],
+    ['3','EXPIRE không bao giờ được gọi','1','-1 mãi mãi (key rác sống vĩnh viễn)']]}
+};
+$$('.stepper').forEach(el=>{
+  const d=STEPPERS[el.dataset.id]; let shown=0;
+  const tbl=document.createElement('table');
+  tbl.innerHTML='<tr>'+d.cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+d.rows.map(r=>'<tr class="hid">'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+  const btns=document.createElement('div'); btns.className='btns';
+  const nx=document.createElement('button'); nx.className='btn primary'; nx.textContent='Bước tiếp';
+  const rs=document.createElement('button'); rs.className='btn'; rs.textContent='Làm lại';
+  const rows=()=>[...tbl.querySelectorAll('tr')].slice(1);
+  const paint=()=>{ rows().forEach((tr,i)=>{ tr.classList.toggle('hid',i>=shown); tr.classList.toggle('cur',i===shown-1); }); nx.disabled=shown>=d.rows.length; nx.style.opacity=nx.disabled?.5:1; };
+  nx.onclick=()=>{ if(shown<d.rows.length){shown++;paint();} };
+  rs.onclick=()=>{shown=0;paint();};
+  btns.append(nx,rs); el.append(tbl,btns); paint();
+});
+
+/* thanh trượt online */
+(function(){
+  const ev=[[100,'v1'],[110,'v2'],[140,'v1']];
+  const sl=$('#nowslider'); if(!sl) return;
+  function draw(){
+    const now=+sl.value, cut=now-60; $('#nowv').textContent=now; $('#cutv').textContent=cut;
+    const scores={}; ev.filter(e=>e[0]<=now).forEach(e=>{scores[e[1]]=e[0];});
+    const lo=40,hi=210,pct=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+    let html='',online=0;
+    Object.keys(scores).sort().forEach(m=>{
+      const s=scores[m], on=s>=cut; if(on)online++;
+      html+=`<div class="mem"><b class="mono">${m}</b><div class="track"><i class="${on?'':'off'}" style="left:${pct(Math.min(s,hi))};width:6px"></i><u style="left:${pct(Math.max(cut,lo))}"></u></div><span>điểm ${s} → <b style="color:var(${on?'--ok':'--bad'})">${on?'online':'offline (bị xoá)'}</b></span></div>`;
+    });
+    if(!html) html='<p class="note">Chưa có sự kiện nào ở thời điểm này.</p>';
+    $('#members').innerHTML=html;
+    $('#onlinecount').innerHTML=`Số người online (<code>ZCARD</code> sau khi dọn): <b>${online}</b>`;
+  }
+  sl.oninput=draw; draw();
+})();
+
+/* quiz */
+const prog=JSON.parse(localStorage.getItem('hoc-redis-progress')||'{}');
+function saveProg(){ localStorage.setItem('hoc-redis-progress',JSON.stringify(prog)); renderProg(); }
+$$('.quiz').forEach(qz=>{
+  const ans=+qz.dataset.answer, id=qz.dataset.id;
+  const opts=[...qz.querySelectorAll('.opt')];
+  opts.forEach((b,i)=>b.onclick=()=>{
+    if(qz.classList.contains('answered')&&prog[id]) return;
+    if(i===ans){ b.classList.add('right'); qz.classList.add('answered'); prog[id]=true; saveProg(); }
+    else { b.classList.add('wrong'); }
+  });
+  if(prog[id]){ opts[ans].classList.add('right'); qz.classList.add('answered'); }
+});
+
+/* điều hướng bài */
+const lessons=$$('.lesson'); const nav=$('#nav'); let cur=0;
+lessons.forEach((l,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=`<span class="n">${i+1}</span><span>${l.dataset.title}</span>`;
+  b.onclick=()=>go(i); nav.appendChild(b);
+});
+function renderProg(){
+  const done=lessons.filter((l,i)=>prog[String(i+1)]).length;
+  $('#barfill').style.width=(done/lessons.length*100)+'%';
+  $('#progtxt').textContent=`${done}/${lessons.length} bài`;
+  [...nav.children].forEach((b,i)=>b.classList.toggle('done',!!prog[String(i+1)]));
+}
+function go(i){
+  cur=Math.max(0,Math.min(lessons.length-1,i));
+  lessons.forEach((l,j)=>l.classList.toggle('show',j===cur));
+  [...nav.children].forEach((b,j)=>b.classList.toggle('active',j===cur));
+  $('#prev').style.visibility=cur===0?'hidden':'visible';
+  $('#next').style.visibility=cur===lessons.length-1?'hidden':'visible';
+  location.hash='bai'+(cur+1); window.scrollTo({top:0});
+}
+$('#prev').onclick=()=>go(cur-1); $('#next').onclick=()=>go(cur+1);
+const m=location.hash.match(/bai(\d+)/); go(m?+m[1]-1:0); renderProg();
+</script>
+</body>
+</html>

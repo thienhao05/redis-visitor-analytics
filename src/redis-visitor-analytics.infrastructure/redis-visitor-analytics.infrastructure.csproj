@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>redis_visitor_analytics.infrastructure</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+        <PackageReference Include="ACadSharp" Version="3.8.0" />
+        <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+        <PackageReference Include="PdfPig" Version="0.1.16" />
+        <PackageReference Include="AWSSDK.S3" Version="4.0.103.4" />
+        <PackageReference Include="ClosedXML" Version="0.105.0" />
+        <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
+        <PackageReference Include="HtmlSanitizer" Version="9.2.1039" />
+        <PackageReference Include="MailKit" Version="4.16.0" />
+        <PackageReference Include="MassTransit.RabbitMQ" Version="8.4.1" />
+        <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="8.0.7" />
+        <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="7.1.2" />
+        <PackageReference Include="MimeKit" Version="4.16.0" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+        <PackageReference Include="QRCoder" Version="1.6.0" />
+        <PackageReference Include="Quartz.Extensions.Hosting" Version="3.13.1" />
+        <PackageReference Include="Serilog" Version="4.3.0" />
+        <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.0" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.1.2" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <ProjectReference Include="../redis-visitor-analytics.application/redis-visitor-analytics.application.csproj" />
+    <ProjectReference Include="../redis-visitor-analytics.persistence/redis-visitor-analytics.persistence.csproj" />
+  </ItemGroup>
+
+</Project>

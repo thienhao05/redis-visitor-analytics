@@ -14,7 +14,6 @@
 *.sig
 
 pkg/
-src/
 
 ### Csharp ###
 ## Ignore Visual Studio temporary files, build results, and
@@ -1151,3 +1150,6 @@ xcuserdata/
 # End of https://www.toptal.com/developers/gitignore/api/vs,visualstudiocode,visualstudio,visualbasic,rider,intellij+all,intellij,csharp,xcode,linux,archlinuxpackages,macos,windows,terraform
 src/redis-visitor-analytics.api/appsettings.Development.json
 src/redis-visitor-analytics.api/appsettings.json
+# local settings
+src/redis-visitor-analytics.api/appsettings.json
+src/redis-visitor-analytics.api/appsettings.Development.json
