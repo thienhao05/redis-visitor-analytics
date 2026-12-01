@@ -2,7 +2,7 @@ using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class OnlineSnapshot : Entity<Guid>
+public class OnlineSnapshot : Entity<Guid>, IAuditableEntity
 {
     public DateTimeOffset CapturedAtUtc { get; set; }
     public decimal OnlineCount { get; set; }

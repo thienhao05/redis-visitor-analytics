@@ -812,7 +812,7 @@ Không test: `Program.cs` wiring thuần, nội dung SignalR hơn một test k�
 
 **Interfaces:**
 - Consumes: `IRealtimeStatsStore.GetAsync`, `AnalyticsDbContext`.
-- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(Guid Id, DateOnly Date, decimal PageViews, decimal UniqueVisitors, decimal PeakOnline, string? TopPagesJson)`, `PageDailyStat(Guid Id, DateOnly Date, Guid PageId, decimal Views)`, `Page(Guid Id, string Path)` với `Path` unique, `OnlineSnapshot(Guid Id, DateTimeOffset CapturedAtUtc, decimal OnlineCount)`. Cả bốn kế thừa `Entity<Guid>`; `CreatedOnUtc`/`ModifiedOnUtc` là property thường, handler gán bằng `TimeProvider`.
+- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(Guid Id, DateOnly Date, decimal PageViews, decimal UniqueVisitors, decimal PeakOnline, string? TopPagesJson)`, `PageDailyStat(Guid Id, DateOnly Date, Guid PageId, decimal Views)`, `Page(Guid Id, string Path)` với `Path` unique, `OnlineSnapshot(Guid Id, DateTimeOffset CapturedAtUtc, decimal OnlineCount)`. Cả bốn kế thừa `Entity<Guid>` (`Id`, `IsDeleted`) và `IAuditableEntity` (`CreatedOnUtc`, `ModifiedOnUtc`); interceptor ở persistence tự điền các cột audit.
 
 - [ ] **Slice 4a:** Test `Flush_writes_daily_and_per_page_stats`: ghi 3 view (`/a` x2, `/b` x1, hai visitor) qua use case, gọi `FlushOnceAsync`; đọc PG: `DailyStat` có `PageViews == 3`, `UniqueVisitors == 2`; `PageDailyStat` của `/a` là 2. Cài flusher; tạo `Page` nếu chưa có.
 - [ ] **Slice 4b:** Test `Flushing_twice_does_not_double_count`: flush hai lần, số liệu vẫn 3/2/2. Cài upsert ghi đè giá trị tuyệt đối.

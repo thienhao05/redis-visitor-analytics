@@ -2,7 +2,7 @@ using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class DailyStat : Entity<Guid>
+public class DailyStat : Entity<Guid>, IAuditableEntity
 {
     public DateOnly Date { get; set; }
     public decimal PageViews { get; set; }

@@ -2,7 +2,7 @@ using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class PageViewEvent : Entity<Guid>
+public class PageViewEvent : Entity<Guid>, IAuditableEntity
 {
     public Guid PageId { get; set; }
     public string VisitorId { get; set; } = string.Empty;
