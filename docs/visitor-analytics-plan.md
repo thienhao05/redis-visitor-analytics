@@ -262,80 +262,140 @@ Mọi thời điểm lưu kiểu `timestamptz` theo UTC; ngày lưu kiểu `date
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | --- | --- | --- | --- |
-| `Id` | `integer` | PK, identity | |
+| `Id` | `uuid` | PK (Guid, app sinh) | |
 | `Path` | `varchar(256)` | NOT NULL, UNIQUE | Đường dẫn đã chuẩn hoá, ví dụ `/products/redis` |
-| `CreatedAtUtc` | `timestamptz` | NOT NULL | Lần đầu thấy trang |
+| `CreatedOnUtc` | `timestamptz` | NOT NULL | Lần đầu thấy trang |
+| `ModifiedOnUtc` | `timestamptz` | NULL | Lần sửa gần nhất |
+| `IsDeleted` | `boolean` | NOT NULL, default `false` | Xoá mềm |
 
 **`DailyStat`** — tổng hợp một ngày.
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | --- | --- | --- | --- |
-| `Date` | `date` | PK | Ngày (UTC) |
-| `PageViews` | `bigint` | NOT NULL, CHECK `>= 0` | Tổng lượt xem |
-| `UniqueVisitors` | `bigint` | NOT NULL, CHECK `>= 0` | Số visitor duy nhất |
-| `PeakOnline` | `bigint` | NOT NULL, CHECK `>= 0` | Số người online cao nhất đã ghi nhận trong ngày |
-| `UpdatedAtUtc` | `timestamptz` | NOT NULL | Lần flush gần nhất |
+| `Id` | `uuid` | PK | |
+| `Date` | `date` | NOT NULL, UNIQUE | Ngày (UTC) |
+| `PageViews` | `numeric` | NOT NULL, CHECK `>= 0` | Tổng lượt xem |
+| `UniqueVisitors` | `numeric` | NOT NULL, CHECK `>= 0` | Số visitor duy nhất |
+| `PeakOnline` | `numeric` | NOT NULL, CHECK `>= 0` | Số người online cao nhất đã ghi nhận trong ngày |
+| `TopPagesJson` | `text` | NULL | Top trang của ngày, dạng JSON |
+| `CreatedOnUtc` | `timestamptz` | NOT NULL | Lần flush đầu của ngày |
+| `ModifiedOnUtc` | `timestamptz` | NULL | Lần flush gần nhất |
+| `IsDeleted` | `boolean` | NOT NULL, default `false` | Xoá mềm |
 
 **`PageDailyStat`** — lượt xem của một trang trong một ngày.
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | --- | --- | --- | --- |
-| `Date` | `date` | PK (1/2) | Ngày (UTC) |
-| `PageId` | `integer` | PK (2/2), FK `Page` | Trang |
-| `Views` | `bigint` | NOT NULL, CHECK `>= 0` | Lượt xem trong ngày |
+| `Id` | `uuid` | PK | |
+| `Date` | `date` | NOT NULL, UNIQUE cùng `PageId` | Ngày (UTC) |
+| `PageId` | `uuid` | NOT NULL, FK `Page`, UNIQUE cùng `Date` | Trang |
+| `Views` | `numeric` | NOT NULL, CHECK `>= 0` | Lượt xem trong ngày |
+| `CreatedOnUtc` | `timestamptz` | NOT NULL | |
+| `ModifiedOnUtc` | `timestamptz` | NULL | |
+| `IsDeleted` | `boolean` | NOT NULL, default `false` | Xoá mềm |
 
 **`OnlineSnapshot`** — số người online tại một thời điểm (để vẽ biểu đồ).
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | --- | --- | --- | --- |
-| `Id` | `bigint` | PK, identity | |
+| `Id` | `uuid` | PK | |
 | `CapturedAtUtc` | `timestamptz` | NOT NULL, INDEX | Thời điểm chụp |
-| `OnlineCount` | `bigint` | NOT NULL, CHECK `>= 0` | Số người online |
+| `OnlineCount` | `numeric` | NOT NULL, CHECK `>= 0` | Số người online |
+| `CreatedOnUtc` | `timestamptz` | NOT NULL | |
+| `ModifiedOnUtc` | `timestamptz` | NULL | |
+| `IsDeleted` | `boolean` | NOT NULL, default `false` | Xoá mềm |
 
 **`PageViewEvent`** — một lượt xem thô, chỉ dùng cho Version A.
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | --- | --- | --- | --- |
-| `Id` | `bigint` | PK, identity | |
-| `PageId` | `integer` | NOT NULL, FK `Page`, INDEX cùng `ViewedAtUtc` | Trang được xem |
+| `Id` | `uuid` | PK | |
+| `PageId` | `uuid` | NOT NULL, FK `Page`, INDEX cùng `ViewedAtUtc` | Trang được xem |
 | `VisitorId` | `varchar(64)` | NOT NULL | Visitor, không có bảng riêng |
 | `ViewedAtUtc` | `timestamptz` | NOT NULL, INDEX | Thời điểm xem |
+| `CreatedOnUtc` | `timestamptz` | NOT NULL | |
+| `ModifiedOnUtc` | `timestamptz` | NULL | |
+| `IsDeleted` | `boolean` | NOT NULL, default `false` | Xoá mềm |
 
 ```mermaid
 erDiagram
     Page ||--o{ PageDailyStat : "PageId"
     Page ||--o{ PageViewEvent : "PageId"
     DailyStat {
-        date Date PK
-        bigint PageViews
-        bigint UniqueVisitors
-        bigint PeakOnline
-        timestamptz UpdatedAtUtc
+        uuid Id PK
+        date Date UK
+        numeric PageViews
+        numeric UniqueVisitors
+        numeric PeakOnline
+        text TopPagesJson
+        timestamptz CreatedOnUtc
+        timestamptz ModifiedOnUtc
+        boolean IsDeleted
     }
     Page {
-        int Id PK
+        uuid Id PK
         varchar Path UK
-        timestamptz CreatedAtUtc
+        timestamptz CreatedOnUtc
+        timestamptz ModifiedOnUtc
+        boolean IsDeleted
     }
     PageDailyStat {
-        date Date PK
-        int PageId PK
-        bigint Views
+        uuid Id PK
+        date Date UK
+        uuid PageId FK
+        numeric Views
+        timestamptz CreatedOnUtc
+        timestamptz ModifiedOnUtc
+        boolean IsDeleted
     }
     OnlineSnapshot {
-        bigint Id PK
+        uuid Id PK
         timestamptz CapturedAtUtc
-        bigint OnlineCount
+        numeric OnlineCount
+        timestamptz CreatedOnUtc
+        timestamptz ModifiedOnUtc
+        boolean IsDeleted
     }
     PageViewEvent {
-        bigint Id PK
-        int PageId FK
+        uuid Id PK
+        uuid PageId FK
         varchar VisitorId
         timestamptz ViewedAtUtc
+        timestamptz CreatedOnUtc
+        timestamptz ModifiedOnUtc
+        boolean IsDeleted
     }
 ```
 
 `DailyStat` và `OnlineSnapshot` không có khóa ngoại: chúng là số liệu tổng hợp độc lập, không thuộc một trang cụ thể.
+
+#### Quan hệ EF Core
+
+Domain: `Page` giữ `ICollection<PageDailyStat> DailyStats` và `ICollection<PageViewEvent> ViewEvents`; `PageDailyStat` và `PageViewEvent` giữ `PageId` và `Page`. Quan hệ cấu hình trong `persistence/configurations`, không dùng data annotation. Đặt tên ràng buộc rõ (`PK_`, `UX_`, `FK_`, `IX_`).
+
+```csharp
+// persistence/configurations/PageConfiguration.cs
+public class PageConfiguration : IEntityTypeConfiguration<Page>
+{
+    public void Configure(EntityTypeBuilder<Page> builder)
+    {
+        builder.ToTable("Page");
+        builder.HasKey(x => x.Id).HasName("PK_Page");
+        builder.Property(x => x.Path).HasMaxLength(256).IsRequired();
+        builder.HasIndex(x => x.Path).IsUnique().HasDatabaseName("UX_Page_Path");
+        builder.Ignore(x => x.DomainEvents);
+
+        builder.HasMany(x => x.DailyStats).WithOne(x => x.Page)
+            .HasForeignKey(x => x.PageId).HasConstraintName("FK_PageDailyStat_Page")
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.ViewEvents).WithOne(x => x.Page)
+            .HasForeignKey(x => x.PageId).HasConstraintName("FK_PageViewEvent_Page")
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+```
+
+`PageDailyStatConfiguration`: `HasIndex(x => new { x.Date, x.PageId }).IsUnique()` (`UX_PageDailyStat_Date_PageId`). `PageViewEventConfiguration`: `HasIndex(x => new { x.PageId, x.ViewedAtUtc })` và `HasIndex(x => x.ViewedAtUtc)`. `DailyStatConfiguration`: `HasIndex(x => x.Date).IsUnique()`. Mọi cấu hình gọi `builder.Ignore(x => x.DomainEvents)`. Upsert flush dùng khoá duy nhất `Date` (và `Date, PageId`), không dùng `Id`.
 
 ### Redis
 
@@ -706,7 +766,7 @@ Không test: `Program.cs` wiring thuần, nội dung SignalR hơn một test k�
 - Produces:
   - `record RecordPageViewCommand(string VisitorId, string Path) : IRequest`
   - `interface IRealtimeStatsStore { Task RecordPageViewAsync(string visitorId, string path, DateTimeOffset at, CancellationToken ct); Task HeartbeatAsync(string visitorId, DateTimeOffset at, CancellationToken ct); Task<RealtimeStats> GetAsync(DateTimeOffset at, CancellationToken ct); }`
-  - `record RealtimeStats(long PageViews, long UniqueVisitors, long Online, IReadOnlyList<PageCount> TopPages)` và `record PageCount(string Path, long Views)` (trong `contract`).
+  - `record RealtimeStats(decimal PageViews, decimal UniqueVisitors, decimal Online, IReadOnlyList<PageCount> TopPages)` và `record PageCount(string Path, decimal Views)` (trong `contract`).
 - Vòng lặp: mỗi slice dưới đây là một chu trình đỏ → xanh riêng, không viết trước test của slice sau.
 
 - [ ] **Slice 1a: tổng lượt xem.** Test `RecordPageView_twice_counts_two_page_views`: gửi hai command (visitor khác nhau) rồi query stats; `PageViews.Should().Be(2)`. Chạy, thấy FAIL. Cài `RecordPageViewAsync` bằng `INCR pv:{date}`. Chạy, thấy PASS.
@@ -753,14 +813,14 @@ Không test: `Program.cs` wiring thuần, nội dung SignalR hơn một test k�
 
 **Files:**
 - Create: `src/redis-visitor-analytics.domain/Entities/{Page,DailyStat,PageDailyStat,OnlineSnapshot}.cs`
-- Create: `src/redis-visitor-analytics.persistence/AnalyticsDbContext.cs` + migration đầu tiên
+- Create: `src/redis-visitor-analytics.persistence/AnalyticsDbContext.cs`, `configurations/{Page,DailyStat,PageDailyStat,OnlineSnapshot}Configuration.cs` (quan hệ `Page` 1-n) + migration đầu tiên
 - Create: `src/redis-visitor-analytics.application/Flush/IStatsFlusher.cs`
 - Create: `src/redis-visitor-analytics.infrastructure/Flush/StatsFlusher.cs`, `StatsFlushWorker.cs` (`BackgroundService`)
 - Test: `test/redis-visitor-analytics.tests/Flush/StatsFlusherTests.cs`
 
 **Interfaces:**
 - Consumes: `IRealtimeStatsStore.GetAsync`, `AnalyticsDbContext`.
-- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(DateOnly Date, long PageViews, long UniqueVisitors, long PeakOnline)`, `PageDailyStat(DateOnly Date, int PageId, long Views)`, `Page(int Id, string Path)` với `Path` unique, `OnlineSnapshot(long Id, DateTimeOffset CapturedAt, long OnlineCount)`.
+- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(Guid Id, DateOnly Date, decimal PageViews, decimal UniqueVisitors, decimal PeakOnline, string? TopPagesJson)`, `PageDailyStat(Guid Id, DateOnly Date, Guid PageId, decimal Views)`, `Page(Guid Id, string Path)` với `Path` unique, `OnlineSnapshot(Guid Id, DateTimeOffset CapturedAtUtc, decimal OnlineCount)`. Cả bốn kế thừa `AggregateRoot<Guid>` và `IAuditableEntity`.
 
 - [ ] **Slice 4a:** Test `Flush_writes_daily_and_per_page_stats`: ghi 3 view (`/a` x2, `/b` x1, hai visitor) qua use case, gọi `FlushOnceAsync`; đọc PG: `DailyStat` có `PageViews == 3`, `UniqueVisitors == 2`; `PageDailyStat` của `/a` là 2. Cài flusher; tạo `Page` nếu chưa có.
 - [ ] **Slice 4b:** Test `Flushing_twice_does_not_double_count`: flush hai lần, số liệu vẫn 3/2/2. Cài upsert ghi đè giá trị tuyệt đối.
@@ -773,7 +833,7 @@ Không test: `Program.cs` wiring thuần, nội dung SignalR hơn một test k�
 ### Task 5: Version A, ghi thẳng PostgreSQL (S2)
 
 **Files:**
-- Create: `src/redis-visitor-analytics.domain/Entities/PageViewEvent.cs` (`long Id, int PageId, string VisitorId, DateTimeOffset ViewedAt`) + migration
+- Create: `src/redis-visitor-analytics.domain/Entities/PageViewEvent.cs` (`Guid Id, Guid PageId, string VisitorId, DateTimeOffset ViewedAtUtc`) + migration
 - Create: `src/redis-visitor-analytics.application/Tracking/RecordPageViewDirectCommand.cs` (+ handler), `GetStatsDirectQuery.cs`
 - Modify: `TrackingModule.cs`
 - Test: `test/redis-visitor-analytics.tests/Api/DirectApiTests.cs`
