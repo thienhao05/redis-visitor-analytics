@@ -1153,3 +1153,5 @@ src/redis-visitor-analytics.api/appsettings.json
 src/redis-visitor-analytics.api/appsettings.Development.json
 
 .codewhale
+
+.docker/.env

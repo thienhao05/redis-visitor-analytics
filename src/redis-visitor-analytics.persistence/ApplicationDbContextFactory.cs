@@ -8,7 +8,7 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
     public ApplicationDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgresSql")
-            ?? "Host=localhost;Port=5432;Database=redis_visitor_analytics;Username=postgres;Password=postgres";
+            ?? "Host=localhost;Port=5433;Database=redis_visitor_analytics;Username=postgres;Password=MyStrongPassword@123";
 
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
         optionsBuilder.UseNpgsql(connectionString);

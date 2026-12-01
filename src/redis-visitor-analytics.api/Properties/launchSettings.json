@@ -4,8 +4,8 @@
     "windowsAuthentication": false,
     "anonymousAuthentication": true,
     "iisExpress": {
-      "applicationUrl": "http://localhost:32681",
-      "sslPort": 44327
+      "applicationUrl": "http://localhost:5168",
+      "sslPort": 7272
     }
   },
   "profiles": {
@@ -14,9 +14,11 @@
       "dotnetRunMessages": true,
       "launchBrowser": true,
       "launchUrl": "swagger",
-      "applicationUrl": "http://localhost:5167",
+      "applicationUrl": "http://localhost:5168",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__PostgresSql": "Host=localhost;Port=5433;Database=redis_visitor_analytics;Username=postgres;Password=MyStrongPassword@123",
+        "ConnectionStrings__Redis": "localhost:16379"
       }
     },
     "https": {
@@ -24,9 +26,11 @@
       "dotnetRunMessages": true,
       "launchBrowser": true,
       "launchUrl": "swagger",
-      "applicationUrl": "https://localhost:7271;http://localhost:5167",
+      "applicationUrl": "https://localhost:7272;http://localhost:5168",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__PostgresSql": "Host=localhost;Port=5433;Database=redis_visitor_analytics;Username=postgres;Password=MyStrongPassword@123",
+        "ConnectionStrings__Redis": "localhost:16379"
       }
     },
     "IIS Express": {
@@ -34,7 +38,9 @@
       "launchBrowser": true,
       "launchUrl": "swagger",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__PostgresSql": "Host=localhost;Port=5433;Database=redis_visitor_analytics;Username=postgres;Password=MyStrongPassword@123",
+        "ConnectionStrings__Redis": "localhost:16379"
       }
     }
   }
