@@ -371,7 +371,7 @@ erDiagram
 
 #### Quan hệ EF Core
 
-Domain: `Page` giữ `ICollection<PageDailyStat> DailyStats` và `ICollection<PageViewEvent> ViewEvents`; `PageDailyStat` và `PageViewEvent` giữ `PageId` và `Page`. Quan hệ cấu hình trong `persistence/configurations`, không dùng data annotation. Đặt tên ràng buộc rõ (`PK_`, `UX_`, `FK_`, `IX_`).
+Domain: `PageDailyStat` và `PageViewEvent` chỉ giữ `PageId`, không có navigation property (`Page` không giữ collection, vì `PageViewEvent` tăng không giới hạn). Quan hệ cấu hình trong `persistence/configurations`, không dùng data annotation. Đặt tên ràng buộc rõ (`PK_`, `UX_`, `FK_`, `IX_`).
 
 ```csharp
 // persistence/configurations/PageConfiguration.cs
@@ -384,18 +384,11 @@ public class PageConfiguration : IEntityTypeConfiguration<Page>
         builder.Property(x => x.Path).HasMaxLength(256).IsRequired();
         builder.HasIndex(x => x.Path).IsUnique().HasDatabaseName("UX_Page_Path");
         builder.Ignore(x => x.DomainEvents);
-
-        builder.HasMany(x => x.DailyStats).WithOne(x => x.Page)
-            .HasForeignKey(x => x.PageId).HasConstraintName("FK_PageDailyStat_Page")
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.ViewEvents).WithOne(x => x.Page)
-            .HasForeignKey(x => x.PageId).HasConstraintName("FK_PageViewEvent_Page")
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 ```
 
-`PageDailyStatConfiguration`: `HasIndex(x => new { x.Date, x.PageId }).IsUnique()` (`UX_PageDailyStat_Date_PageId`). `PageViewEventConfiguration`: `HasIndex(x => new { x.PageId, x.ViewedAtUtc })` và `HasIndex(x => x.ViewedAtUtc)`. `DailyStatConfiguration`: `HasIndex(x => x.Date).IsUnique()`. Mọi cấu hình gọi `builder.Ignore(x => x.DomainEvents)`. Upsert flush dùng khoá duy nhất `Date` (và `Date, PageId`), không dùng `Id`.
+`PageDailyStatConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageDailyStat_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.Date, x.PageId }).IsUnique()` (`UX_PageDailyStat_Date_PageId`). `PageViewEventConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageViewEvent_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.PageId, x.ViewedAtUtc })` và `HasIndex(x => x.ViewedAtUtc)`. `DailyStatConfiguration`: `HasIndex(x => x.Date).IsUnique()`. Mọi cấu hình gọi `builder.Ignore(x => x.DomainEvents)`. Upsert flush dùng khoá duy nhất `Date` (và `Date, PageId`), không dùng `Id`.
 
 ### Redis
 
