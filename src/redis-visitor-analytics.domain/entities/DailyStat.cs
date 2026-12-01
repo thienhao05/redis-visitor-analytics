@@ -1,9 +1,8 @@
-using redis_visitor_analytics.domain.abstractions.aggregates;
 using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class DailyStat : AggregateRoot<Guid>, IAuditableEntity
+public sealed class DailyStat : Entity<Guid>
 {
     public DateOnly Date { get; set; }
     public decimal PageViews { get; set; }

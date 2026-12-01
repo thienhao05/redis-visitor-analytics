@@ -383,12 +383,11 @@ public class PageConfiguration : IEntityTypeConfiguration<Page>
         builder.HasKey(x => x.Id).HasName("PK_Page");
         builder.Property(x => x.Path).HasMaxLength(256).IsRequired();
         builder.HasIndex(x => x.Path).IsUnique().HasDatabaseName("UX_Page_Path");
-        builder.Ignore(x => x.DomainEvents);
     }
 }
 ```
 
-`PageDailyStatConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageDailyStat_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.Date, x.PageId }).IsUnique()` (`UX_PageDailyStat_Date_PageId`). `PageViewEventConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageViewEvent_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.PageId, x.ViewedAtUtc })` và `HasIndex(x => x.ViewedAtUtc)`. `DailyStatConfiguration`: `HasIndex(x => x.Date).IsUnique()`. Mọi cấu hình gọi `builder.Ignore(x => x.DomainEvents)`. Upsert flush dùng khoá duy nhất `Date` (và `Date, PageId`), không dùng `Id`.
+`PageDailyStatConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageDailyStat_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.Date, x.PageId }).IsUnique()` (`UX_PageDailyStat_Date_PageId`). `PageViewEventConfiguration`: `HasOne<Page>().WithMany().HasForeignKey(x => x.PageId).HasConstraintName("FK_PageViewEvent_Page").OnDelete(DeleteBehavior.Cascade)`; `HasIndex(x => new { x.PageId, x.ViewedAtUtc })` và `HasIndex(x => x.ViewedAtUtc)`. `DailyStatConfiguration`: `HasIndex(x => x.Date).IsUnique()`. Upsert flush dùng khoá duy nhất `Date` (và `Date, PageId`), không dùng `Id`.
 
 ### Redis
 
@@ -813,7 +812,7 @@ Không test: `Program.cs` wiring thuần, nội dung SignalR hơn một test k�
 
 **Interfaces:**
 - Consumes: `IRealtimeStatsStore.GetAsync`, `AnalyticsDbContext`.
-- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(Guid Id, DateOnly Date, decimal PageViews, decimal UniqueVisitors, decimal PeakOnline, string? TopPagesJson)`, `PageDailyStat(Guid Id, DateOnly Date, Guid PageId, decimal Views)`, `Page(Guid Id, string Path)` với `Path` unique, `OnlineSnapshot(Guid Id, DateTimeOffset CapturedAtUtc, decimal OnlineCount)`. Cả bốn kế thừa `AggregateRoot<Guid>` và `IAuditableEntity`.
+- Produces: `interface IStatsFlusher { Task FlushOnceAsync(CancellationToken ct); }`. Entity: `DailyStat(Guid Id, DateOnly Date, decimal PageViews, decimal UniqueVisitors, decimal PeakOnline, string? TopPagesJson)`, `PageDailyStat(Guid Id, DateOnly Date, Guid PageId, decimal Views)`, `Page(Guid Id, string Path)` với `Path` unique, `OnlineSnapshot(Guid Id, DateTimeOffset CapturedAtUtc, decimal OnlineCount)`. Cả bốn kế thừa `Entity<Guid>`; `CreatedOnUtc`/`ModifiedOnUtc` là property thường, handler gán bằng `TimeProvider`.
 
 - [ ] **Slice 4a:** Test `Flush_writes_daily_and_per_page_stats`: ghi 3 view (`/a` x2, `/b` x1, hai visitor) qua use case, gọi `FlushOnceAsync`; đọc PG: `DailyStat` có `PageViews == 3`, `UniqueVisitors == 2`; `PageDailyStat` của `/a` là 2. Cài flusher; tạo `Page` nếu chưa có.
 - [ ] **Slice 4b:** Test `Flushing_twice_does_not_double_count`: flush hai lần, số liệu vẫn 3/2/2. Cài upsert ghi đè giá trị tuyệt đối.

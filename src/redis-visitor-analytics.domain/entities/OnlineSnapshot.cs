@@ -1,9 +1,8 @@
-using redis_visitor_analytics.domain.abstractions.aggregates;
 using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class OnlineSnapshot : AggregateRoot<Guid>, IAuditableEntity
+public sealed class OnlineSnapshot : Entity<Guid>
 {
     public DateTimeOffset CapturedAtUtc { get; set; }
     public decimal OnlineCount { get; set; }

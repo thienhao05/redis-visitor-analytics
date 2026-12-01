@@ -1,9 +1,8 @@
-using redis_visitor_analytics.domain.abstractions.aggregates;
 using redis_visitor_analytics.domain.abstractions.entities;
 
 namespace redis_visitor_analytics.domain.entities;
 
-public sealed class PageViewEvent : AggregateRoot<Guid>, IAuditableEntity
+public sealed class PageViewEvent : Entity<Guid>
 {
     public Guid PageId { get; set; }
     public string VisitorId { get; set; } = string.Empty;
